@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Emotion AI</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #111;
+      color: white;
+      transition: background 0.5s ease;
+    }
+
+    h1 {
+      margin-top: 20px;
+    }
+
+    .buttons {
+      margin: 20px;
+    }
+
+    button {
+      padding: 15px 25px;
+      margin: 10px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      background: #444;
+      color: white;
+      transition: transform 0.2s;
+    }
+
+    button:hover {
+      transform: scale(1.1);
+    }
+
+    video {
+      border-radius: 15px;
+      margin-top: 20px;
+    }
+
+    #result {
+      margin-top: 20px;
+      font-size: 22px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Emotion AI 🎭</h1>
+
+<div class="buttons">
+  <button onclick="modoDetectar()">Detectar emoción</button>
+  <button onclick="modoJuego()">Imitar emoción</button>
+</div>
+
+<video id="video" width="400" height="300" autoplay muted></video>
+
+<div id="result"></div>
+
+<script>
+const video = document.getElementById('video');
+const result = document.getElementById('result');
+
+let modo = "";
+let emocionObjetivo = "";
+
+const colores = {
+  happy: '#FFD93D',
+  sad: '#4D96FF',
+  angry: '#FF4C4C',
+  surprised: '#FF914D',
+  neutral: '#888'
+};
+
+async function startVideo() {
+  const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+  video.srcObject = stream;
+}
+
+async function cargarModelos() {
+  await faceapi.nets.tinyFaceDetector.loadFromUri('https://justadudewhohacks.github.io/face-api.js/models');
+  await faceapi.nets.faceExpressionNet.loadFromUri('https://justadudewhohacks.github.io/face-api.js/models');
+}
+
+function modoDetectar() {
+  modo = "detectar";
+  result.innerHTML = "Detectando...";
+}
+
+function modoJuego() {
+  modo = "juego";
+  const emociones = ['happy','sad','angry','surprised'];
+  emocionObjetivo = emociones[Math.floor(Math.random() * emociones.length)];
+  result.innerHTML = `Imita: ${emocionObjetivo.toUpperCase()} 😄`;
+
+  setTimeout(evaluarJuego, 4000);
+}
+
+async function evaluarJuego() {
+  const detections = await faceapi
+    .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+    .withFaceExpressions();
+
+  if (detections) {
+    const score = detections.expressions[emocionObjetivo];
+    const porcentaje = Math.round(score * 100);
+
+    result.innerHTML = `Resultado: ${porcentaje}%`;
+  } else {
+    result.innerHTML = "No se detectó rostro";
+  }
+}
+
+video.addEventListener('play', () => {
+  setInterval(async () => {
+    if (modo === "detectar") {
+      const detections = await faceapi
+        .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+        .withFaceExpressions();
+
+      if (detections) {
+        const emociones = detections.expressions;
+        const max = Object.keys(emociones).reduce((a, b) => emociones[a] > emociones[b] ? a : b);
+
+        document.body.style.background = colores[max];
+        result.innerHTML = `Emoción: ${max}`;
+      }
+    }
+  }, 500);
+});
+
+cargarModelos().then(startVideo);
+</script>
+
+</body>
+</html>
